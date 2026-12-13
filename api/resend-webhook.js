@@ -55,33 +55,25 @@ export async function POST(request) {
   // success -- returning non-2xx would make Resend retry them forever.
   if (!status || !emailId) return json({ ok: true, ignored: event.type })
 
-  const admin = supabaseAdmin()
-  const { data: rows, error: lookupError } = await admin
-    .from('guests')
-    .select('id, confirmation_status')
-    .eq('confirmation_email_id', emailId)
-
-  if (lookupError) {
-    console.error('resend-webhook: lookup failed', lookupError)
-    return json({ error: 'Lookup failed.' }, 500)
-  }
-  if (!rows?.length) return json({ ok: true, matched: 0 })
-
-  const ids = rows
-    .filter((row) => RANK[status] > (RANK[row.confirmation_status] ?? -1))
-    .map((row) => row.id)
-
-  if (!ids.length) return json({ ok: true, matched: rows.length, updated: 0 })
-
-  const { error: updateError } = await admin
+  // The rank check lives in the update's own filter, so two events handled at
+  // once cannot both read `sent` and have the lower one land last.
+  const { data: updated, error: updateError } = await supabaseAdmin()
     .from('guests')
     .update({ confirmation_status: status })
-    .in('id', ids)
+    .eq('confirmation_email_id', emailId)
+    .or(lowerStatusFilter(status))
+    .select('id')
 
   if (updateError) {
     console.error('resend-webhook: update failed', updateError)
     return json({ error: 'Update failed.' }, 500)
   }
 
-  return json({ ok: true, matched: rows.length, updated: ids.length })
+  return json({ ok: true, updated: updated.length })
+}
+
+/** PostgREST filter matching rows whose status ranks below `status`. */
+export function lowerStatusFilter(status) {
+  const lower = Object.keys(RANK).filter((name) => RANK[name] < RANK[status])
+  return ['confirmation_status.is.null', ...(lower.length ? [`confirmation_status.in.(${lower})`] : [])].join(',')
 }
