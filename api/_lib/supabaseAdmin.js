@@ -3,9 +3,10 @@ import { createClient } from '@supabase/supabase-js'
 /**
  * Server-only Supabase client.
  *
- * The secret key bypasses RLS, which is required here: `guests` has no UPDATE
- * policy and its SELECT policy is admin-only, so neither the party lookup nor
- * the confirmation write-back is possible with the publishable key.
+ * The secret key bypasses RLS, which is required here: `guests` has no public
+ * INSERT or UPDATE policy and its SELECT policy is admin-only, so neither
+ * saving an RSVP nor the confirmation write-back is possible with the
+ * publishable key.
  *
  * This module must never be imported from anything under src/ -- that would
  * pull the secret key into the browser bundle.

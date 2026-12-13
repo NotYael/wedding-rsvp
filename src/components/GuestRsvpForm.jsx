@@ -1,5 +1,4 @@
-import { useRef, useState } from 'react'
-import { supabase } from '../lib/supabaseClient'
+import { useEffect, useRef, useState } from 'react'
 import { PersonFields } from './PersonFields'
 import { RSVP_EVENTS, eventsForPerson, hasAnyEvent, noEvents } from '../lib/rsvpEvents'
 import { MAX_PARTY_SIZE } from '../lib/rsvpLimits'
@@ -20,23 +19,30 @@ function makePerson(id) {
 const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
 
 /**
- * Ask the server to send confirmation emails for a party that was just saved.
+ * Save the party through the server, which also sends the confirmation
+ * emails. Returns an error message for the guest, or '' on success.
  *
- * The RSVP is already in the database by the time this runs, so nothing here
- * may surface to the guest -- they have seen the success screen, and a red
- * banner after the fact is worse than a missing email. Failures are logged and
- * show up as a missing confirmation in the admin table instead.
+ * An email that fails to send does not fail the RSVP; it shows up as a missing
+ * confirmation in the admin views instead.
  */
-async function sendConfirmation(partyId) {
+async function submitParty(guests) {
+  const contact = `If this keeps failing, please message Alix at ${CONTACT_PHONE}.`
   try {
-    await fetch('/api/send-rsvp-confirmation', {
+    const response = await fetch('/api/rsvp', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ partyId }),
+      body: JSON.stringify({ guests }),
     })
+    if (response.ok) return ''
+    // 400 and 429 carry a message written for the guest.
+    if (response.status === 400 || response.status === 429) {
+      const { error } = await response.json().catch(() => ({}))
+      if (error) return `${error} ${contact}`
+    }
   } catch (error) {
-    console.error('Confirmation email request failed', error)
+    console.error('RSVP request failed', error)
   }
+  return `Something went wrong on our end. Please try again. ${contact}`
 }
 
 export function GuestRsvpForm() {
@@ -49,6 +55,13 @@ export function GuestRsvpForm() {
   const [success, setSuccess] = useState(false)
   const [fieldErrors, setFieldErrors] = useState({})
   const [limitReached, setLimitReached] = useState(false)
+  const successRef = useRef(null)
+
+  // The form the guest was focused in is gone; move them to the confirmation
+  // so a screen reader announces it.
+  useEffect(() => {
+    if (success) successRef.current?.focus()
+  }, [success])
 
   const clearError = (id, field) =>
     setFieldErrors((prev) => {
@@ -135,6 +148,9 @@ export function GuestRsvpForm() {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+    // The disabled button only lands on the next render; a fast double tap can
+    // get here twice before that.
+    if (submitting) return
     setError('')
 
     const errors = validate()
@@ -152,27 +168,23 @@ export function GuestRsvpForm() {
     setFieldErrors({})
     setSubmitting(true)
 
-    const partyId = crypto.randomUUID()
-    const rows = people.map((person, index) => {
+    // The first guest is the party's primary contact.
+    const guests = people.map((person, index) => {
       const events = eventsForPerson(person, index, partyEvents)
       return {
-        party_id: partyId,
-        is_primary: index === 0,
         name: `${person.firstName.trim()} ${person.lastName.trim()}`.trim(),
         email: person.email.trim(),
-        dietary_restrictions: person.dietary.trim() || null,
-        attending_ceremony: events.ceremony,
-        attending_reception: events.reception,
+        dietary: person.dietary.trim(),
+        ceremony: events.ceremony,
+        reception: events.reception,
       }
     })
 
-    const { error: insertError } = await supabase.from('guests').insert(rows)
+    const submitError = await submitParty(guests)
     setSubmitting(false)
 
-    if (insertError) {
-      setError(
-        `Something went wrong on our end. Please try again. If this keeps failing, please message Alix at ${CONTACT_PHONE}.`,
-      )
+    if (submitError) {
+      setError(submitError)
       return
     }
 
@@ -182,14 +194,11 @@ export function GuestRsvpForm() {
     setFieldErrors({})
     setLimitReached(false)
     setSuccess(true)
-
-    // Deliberately not awaited: the guest should not wait on an email.
-    sendConfirmation(partyId)
   }
 
   if (success) {
     return (
-      <div className="rsvp-success">
+      <div className="rsvp-success" ref={successRef} tabIndex={-1}>
         <p>Your RSVP is in — thank you. We can&apos;t wait to celebrate with you.</p>
         {/* The guest is the only one who can tell us the confirmation never
             landed -- a bounce we never hear about looks identical to a delivered
