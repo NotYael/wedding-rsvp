@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useGuests } from '../hooks/useGuests'
 import { downloadGuestsAsCsv, downloadGuestsAsPdf } from '../lib/guestExport'
 import { countActiveFilters, describeFilters, matchesFilters } from '../lib/guestFilters'
-import { CONFIRMATION_LABELS } from '../lib/confirmationStatus'
+import { CONFIRMATION_LABELS, NEVER_SENT } from '../lib/confirmationStatus'
 import { AdminGuestFilters } from './AdminGuestFilters'
 import { StatCards } from './StatCards'
 
@@ -107,6 +107,7 @@ export function AdminGuestTable() {
       <div className="admin-toolbar">
         <input
           type="search"
+          aria-label="Search guests by name"
           placeholder="Search by name…"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
@@ -146,7 +147,6 @@ export function AdminGuestTable() {
                 <th>Name</th>
                 <th>Role</th>
                 <th>Email</th>
-                <th>Phone</th>
                 <th>Dietary Restrictions</th>
                 <th>Confirmation</th>
                 <th>Submitted</th>
@@ -160,16 +160,18 @@ export function AdminGuestTable() {
                     <td>{guest.name}</td>
                     <td>{guest.is_primary ? 'Primary' : 'Attendee'}</td>
                     <td>{guest.email}</td>
-                    <td>{guest.phone}</td>
                     <td>{guest.dietary_restrictions || '—'}</td>
-                    <td>{CONFIRMATION_LABELS[guest.confirmation_status] ?? 'Not sent'}</td>
+                    <td>
+                      {CONFIRMATION_LABELS[guest.confirmation_status] ??
+                        CONFIRMATION_LABELS[NEVER_SENT]}
+                    </td>
                     <td>{new Date(guest.created_at).toLocaleString()}</td>
                   </tr>
                 ))
               })}
               {filteredParties.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="admin-table-empty">
+                  <td colSpan={6} className="admin-table-empty">
                     No guests found.
                   </td>
                 </tr>

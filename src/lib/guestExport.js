@@ -1,7 +1,4 @@
-import jsPDF from 'jspdf'
-import autoTable from 'jspdf-autotable'
-
-const HEADERS = ['Party #', 'Name', 'Role', 'Email', 'Phone', 'Dietary Restrictions', 'Submitted']
+const HEADERS = ['Party #', 'Name', 'Role', 'Email', 'Dietary Restrictions', 'Submitted']
 
 function buildRows(parties) {
   return parties.flatMap((party, partyIndex) =>
@@ -10,15 +7,16 @@ function buildRows(parties) {
       guest.name,
       guest.is_primary ? 'Primary' : 'Attendee',
       guest.email,
-      guest.phone,
       guest.dietary_restrictions || '',
       new Date(guest.created_at).toLocaleString(),
     ]),
   )
 }
 
+// The admin's own calendar date (en-CA formats as YYYY-MM-DD). The UTC date is
+// still yesterday before 8am in Manila.
 function dateStamp() {
-  return new Date().toISOString().slice(0, 10)
+  return new Date().toLocaleDateString('en-CA')
 }
 
 /* Both exports take whatever the table is currently showing, so a filtered file
@@ -61,7 +59,13 @@ export function downloadGuestsAsCsv(parties, filterNote) {
   downloadBlob(lines.join('\n'), `${fileStem(filterNote)}.csv`, 'text/csv;charset=utf-8;')
 }
 
-export function downloadGuestsAsPdf(parties, filterNote) {
+/* jsPDF is loaded on first use. It is the heaviest dependency in the app, and
+   a static import would put it in the bundle every guest downloads. */
+export async function downloadGuestsAsPdf(parties, filterNote) {
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ])
   const doc = new jsPDF()
   doc.text('Guest List', 14, 16)
 
