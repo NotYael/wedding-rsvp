@@ -9,13 +9,13 @@ import { supabase } from '../lib/supabaseClient'
  * live here rather than in either page.
  */
 
-/* The initial fetch and the subscription race each other. A row inserted while
-   the select is in flight arrives as an event first and is then absent from
-   the response, so taking the response wholesale would drop it; keeping the
-   rows the fetch does not know about preserves it either way. */
-const mergeById = (base, extra) => {
-  const seen = new Set(base.map((row) => row.id))
-  return [...base, ...extra.filter((row) => !seen.has(row.id))]
+/* The initial fetch and the subscription race each other. Anything realtime
+   delivered while the select was in flight is newer than the response, so the
+   live copy of a row wins, and a row deleted in that window stays deleted
+   instead of coming back with the stale response. */
+export const mergeFetched = (fetched, live, deletedIds) => {
+  const liveIds = new Set(live.map((row) => row.id))
+  return [...live, ...fetched.filter((row) => !liveIds.has(row.id) && !deletedIds.has(row.id))]
 }
 
 export function useGuests() {
@@ -25,6 +25,7 @@ export function useGuests() {
 
   useEffect(() => {
     let active = true
+    const deletedIds = new Set()
 
     supabase
       .from('guests')
@@ -34,13 +35,17 @@ export function useGuests() {
         if (fetchError) {
           setError('Could not load the guest list.')
         } else {
-          setGuests((prev) => mergeById(data, prev))
+          setGuests((prev) => mergeFetched(data, prev, deletedIds))
         }
         setLoading(false)
       })
 
+    /* A fresh topic per mount. Switching admin pages unmounts one subscriber
+       and mounts the next at once; while the old channel is still leaving,
+       asking for the same topic hands back that dying channel, and the new
+       page never receives another event. */
     const channel = supabase
-      .channel('guests-admin')
+      .channel(`guests-admin-${crypto.randomUUID()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'guests' }, (payload) => {
         setGuests((prev) => {
           if (payload.eventType === 'INSERT') {
@@ -55,6 +60,7 @@ export function useGuests() {
             return prev.map((guest) => (guest.id === payload.new.id ? payload.new : guest))
           }
           if (payload.eventType === 'DELETE') {
+            deletedIds.add(payload.old.id)
             return prev.filter((guest) => guest.id !== payload.old.id)
           }
           return prev
