@@ -37,8 +37,10 @@ const MUTED = '#7d7069'
 const SCRIPT = "'Imperial Script','Snell Roundhand','Apple Chancery',Georgia,serif"
 const UI = "Montserrat,'Helvetica Neue',Helvetica,Arial,sans-serif"
 
-/* Email has no origin of its own, so every asset needs an absolute URL. */
-const SITE_ORIGIN = 'https://pookiesparty.com'
+/* Email has no origin of its own, so every asset needs an absolute URL. The
+   www host is canonical; the bare domain answers with a redirect, which not
+   every mail client's image loader follows. */
+const SITE_ORIGIN = 'https://www.pookiesparty.com'
 const FONT_ORIGIN = `${SITE_ORIGIN}/fonts`
 const ART = `${SITE_ORIGIN}/email`
 

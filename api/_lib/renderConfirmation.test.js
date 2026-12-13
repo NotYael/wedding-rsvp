@@ -149,7 +149,10 @@ describe('renderConfirmation', () => {
 
     const sources = [...html.matchAll(/<img src="([^"]+)"/g)].map((m) => m[1])
     expect(sources.length).toBeGreaterThan(0)
-    for (const src of sources) expect(src).toMatch(/^https:\/\/pookiesparty\.com\/email\/[\w-]+\.png$/)
+    // The canonical www host: the bare domain redirects.
+    for (const src of sources) {
+      expect(src).toMatch(/^https:\/\/www\.pookiesparty\.com\/email\/[\w-]+\.png$/)
+    }
   })
 
   test('the hero names image falls back to the couple as alt text', () => {
