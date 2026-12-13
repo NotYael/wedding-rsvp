@@ -10,6 +10,7 @@ import { ATTENDANCE_FILTERS, DIETARY_FILTER, countActiveFilters } from '../lib/g
 export function AdminGuestFilters({ active, onToggle, onClear }) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef(null)
+  const toggleRef = useRef(null)
   const activeCount = countActiveFilters(active)
 
   /* The two ways anyone expects a popover to go away. Listeners are bound only
@@ -23,7 +24,11 @@ export function AdminGuestFilters({ active, onToggle, onClear }) {
       if (!rootRef.current?.contains(event.target)) setOpen(false)
     }
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key !== 'Escape') return
+      setOpen(false)
+      // Focus was likely on a checkbox inside the panel, which is about to
+      // unmount; without this it falls back to <body>.
+      toggleRef.current?.focus()
     }
 
     document.addEventListener('pointerdown', handlePointerDown)
@@ -52,7 +57,9 @@ export function AdminGuestFilters({ active, onToggle, onClear }) {
     <div className="admin-filters" ref={rootRef}>
       <button
         type="button"
+        ref={toggleRef}
         className="admin-filters-toggle"
+        aria-controls="admin-filters-panel"
         /* Absent rather than "false" when off, so CSS can match on [data-active]. */
         data-active={activeCount > 0 || undefined}
         aria-expanded={open}
@@ -68,7 +75,12 @@ export function AdminGuestFilters({ active, onToggle, onClear }) {
       </button>
 
       {open && (
-        <div className="admin-filters-panel" role="group" aria-label="Filter guests">
+        <div
+          id="admin-filters-panel"
+          className="admin-filters-panel"
+          role="group"
+          aria-label="Filter guests"
+        >
           {ATTENDANCE_FILTERS.map((filter) => renderOption(filter, false))}
           {renderOption(DIETARY_FILTER, true)}
 

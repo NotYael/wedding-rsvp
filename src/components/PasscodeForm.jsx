@@ -20,6 +20,8 @@ export function PasscodeForm({ onSubmit, error, submitting }) {
           onChange={(event) => setPasscode(event.target.value)}
           autoFocus
           autoComplete="current-password"
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={error ? 'passcode-error' : undefined}
         />
         <button
           type="button"
@@ -30,7 +32,11 @@ export function PasscodeForm({ onSubmit, error, submitting }) {
           {visible ? 'Hide' : 'Show'}
         </button>
       </div>
-      {error && <p className="login-error">{error}</p>}
+      {error && (
+        <p className="login-error" id="passcode-error" role="alert">
+          {error}
+        </p>
+      )}
       <button type="submit" disabled={submitting}>
         {submitting ? 'Checking…' : 'Enter'}
       </button>

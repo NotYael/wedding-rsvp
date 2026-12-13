@@ -36,6 +36,7 @@ export function AdminEmailLog() {
       <div className="admin-toolbar">
         <input
           type="search"
+          aria-label="Search emails by address or name"
           placeholder="Search by email or name…"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
