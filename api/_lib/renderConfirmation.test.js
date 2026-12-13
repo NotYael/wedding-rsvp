@@ -97,20 +97,74 @@ describe('renderConfirmation', () => {
     expect(html).toContain('<')
   })
 
-  test('a do-not-reply notice sits above everything else', () => {
+  test('the do-not-reply notice sits in the footer, after the sign-off', () => {
     const { html, text } = renderConfirmation(group(person('Ana Cruz')), details)
 
     expect(html).toMatch(/do not reply/i)
     expect(text).toMatch(/do not reply/i)
-    // "On top" -- ahead of the couple's name, which opens the letter proper.
-    expect(html.search(/do not reply/i)).toBeLessThan(html.indexOf('Marco'))
+    // Not first: the first body text becomes the inbox preview line.
+    expect(html.search(/do not reply/i)).toBeGreaterThan(html.indexOf('With love'))
   })
 
-  test('the notice points at the phone number, since replies go nowhere', () => {
+  test('the subject is final copy with the short date and the couple', () => {
+    const { subject } = renderConfirmation(group(person('Ana Cruz')), details)
+
+    expect(subject).toBe("You're on the list for March 14 — Marco & Alessandra")
+    expect(subject).not.toMatch(/test/i)
+  })
+
+  test('a hidden preheader greets everyone at the address by first name', () => {
+    const { html } = renderConfirmation(
+      group(person('Ana Cruz'), person('Ben Cruz'), person('Cara Cruz')),
+      details,
+    )
+
+    const preheader = html.match(/<div style="display:none;[^>]*>([^<]*)<\/div>/)
+    expect(preheader?.[1]).toMatch(/^Ana, Ben and Cara, we can't wait to see you\./)
+    // It must come before any visible text, or it is not what the inbox shows.
+    expect(html.indexOf('display:none')).toBeLessThan(html.indexOf('Your RSVP is confirmed'))
+  })
+
+  test('the dress code appears in both versions when provided', () => {
+    const dressCode = [
+      { label: 'Gentlemen', lines: ['Barong Tagalog with', 'black pants'] },
+      { label: 'Ladies', lines: ['Long gowns in any color.', 'No black & white dresses.'] },
+    ]
+    const { html, text } = renderConfirmation(group(person('Ana Cruz')), { ...details, dressCode })
+
+    expect(text).toContain('Gentlemen: Barong Tagalog with black pants')
+    expect(html).toContain('No black &amp; white dresses.')
+    expect(html).toContain('outfit-man.png')
+  })
+
+  test('each event links to a map of its venue', () => {
+    const { html, text } = renderConfirmation(group(person('Ana Cruz', true, false)), details)
+
+    expect(text).toContain('https://maps.google.com/?q=Santuario%20de%20San%20Antonio%20Parish')
+    expect(html).toContain('Open in Maps')
+  })
+
+  test('artwork is PNG on the site, since mail clients do not show SVG', () => {
     const { html } = renderConfirmation(group(person('Ana Cruz')), details)
 
-    const notice = html.slice(0, html.search(/Marco/))
-    expect(notice).toContain('+63 917 555 0100')
+    const sources = [...html.matchAll(/<img src="([^"]+)"/g)].map((m) => m[1])
+    expect(sources.length).toBeGreaterThan(0)
+    for (const src of sources) expect(src).toMatch(/^https:\/\/pookiesparty\.com\/email\/[\w-]+\.png$/)
+  })
+
+  test('the hero names image falls back to the couple as alt text', () => {
+    const { html } = renderConfirmation(group(person('Ana Cruz')), details)
+
+    expect(html).toMatch(/wordmark\.png" width="\d+" alt="Marco &amp; Alessandra"/)
+  })
+
+  test('the attendance grid ticks only the events each guest chose', () => {
+    const { html } = renderConfirmation(group(person('Ben Cruz', false, true)), details)
+
+    const row = html.slice(html.indexOf('Ben Cruz'))
+    const cells = row.slice(0, row.indexOf('</tr>'))
+    expect(cells.indexOf('&mdash;')).toBeGreaterThan(-1)
+    expect(cells.indexOf('&mdash;')).toBeLessThan(cells.indexOf('&#10003;'))
   })
 
   test('the letter is signed off by the couple', () => {
@@ -118,8 +172,7 @@ describe('renderConfirmation', () => {
 
     expect(html).toContain('With love')
     expect(html).toContain('Marco &amp; Alessandra')
-    expect(text).toContain('With love,')
-    expect(text.trimEnd().endsWith('Marco & Alessandra')).toBe(true)
+    expect(text).toMatch(/With love,\nMarco & Alessandra\n/)
   })
 
   test('html special characters in a guest name cannot break out into markup', () => {

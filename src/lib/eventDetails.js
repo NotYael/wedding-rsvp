@@ -14,9 +14,17 @@ export const RSVP_DEADLINE = 'March 9, 2027'
 
 export const WEDDING_DATE = 'April 9, 2027'
 
-// TODO: placeholder for testing -- swap in the real contact number before
-// confirmations go out to actual guests.
 export const CONTACT_PHONE = '+63 977 819 9135'
+
+/** Shown on the site's Dress Code card and in the confirmation email. */
+export const DRESS_CODE = [
+  { slug: 'gentlemen', label: 'Gentlemen', lines: ['Barong Tagalog with', 'black pants'] },
+  {
+    slug: 'ladies',
+    label: 'Ladies',
+    lines: ['Long gowns in any color.', 'No black & white dresses.'],
+  },
+]
 
 export const VENUES = [
   {

@@ -1,13 +1,5 @@
+import { DRESS_CODE } from '../../lib/eventDetails'
 import { StackCard } from './StackCard'
-
-const GROUPS = [
-  { slug: 'gentlemen', label: 'Gentlemen', lines: ['Barong Tagalog with', 'black pants'] },
-  {
-    slug: 'ladies',
-    label: 'Ladies',
-    lines: ['Long gowns in any color.', 'No black & white dresses.'],
-  },
-]
 
 export function AttireCard() {
   return (
@@ -23,7 +15,7 @@ export function AttireCard() {
             Dress Code
           </h2>
 
-          {GROUPS.map((group) => (
+          {DRESS_CODE.map((group) => (
             <div className={`attire-group attire-group--${group.slug}`} key={group.slug}>
               <p className="attire-group-label">{group.label}</p>
               <p className="attire-group-value">
