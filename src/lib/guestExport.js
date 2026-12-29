@@ -1,12 +1,16 @@
-const HEADERS = ['Party #', 'Name', 'Role', 'Email', 'Dietary Restrictions', 'Submitted']
+const HEADERS = ['Party #', 'Name', 'Role', 'Email', 'Ceremony', 'Reception', 'Dietary Restrictions', 'Submitted']
 
-function buildRows(parties) {
+const yesNo = (value) => (value ? 'Yes' : 'No')
+
+export function buildRows(parties) {
   return parties.flatMap((party, partyIndex) =>
     party.members.map((guest) => [
       String(partyIndex + 1),
       guest.name,
       guest.is_primary ? 'Primary' : 'Attendee',
       guest.email,
+      yesNo(guest.attending_ceremony),
+      yesNo(guest.attending_reception),
       guest.dietary_restrictions || '',
       new Date(guest.created_at).toLocaleString(),
     ]),
@@ -56,7 +60,8 @@ export function downloadGuestsAsCsv(parties, filterNote) {
     lines.unshift(escapeCsvValue(`Filtered to: ${filterNote}`), '')
   }
 
-  downloadBlob(lines.join('\n'), `${fileStem(filterNote)}.csv`, 'text/csv;charset=utf-8;')
+  // The BOM is what makes Excel read the file as UTF-8; without it "Peña" opens as "PeÃ±a".
+  downloadBlob(`\uFEFF${lines.join('\n')}`, `${fileStem(filterNote)}.csv`, 'text/csv;charset=utf-8;')
 }
 
 /* jsPDF is loaded on first use. It is the heaviest dependency in the app, and
@@ -66,14 +71,15 @@ export async function downloadGuestsAsPdf(parties, filterNote) {
     import('jspdf'),
     import('jspdf-autotable'),
   ])
-  const doc = new jsPDF()
+  // Landscape: eight columns on a portrait page break the headings mid-word.
+  const doc = new jsPDF({ orientation: 'landscape' })
   doc.text('Guest List', 14, 16)
 
   let startY = 22
   if (filterNote) {
     doc.setFontSize(10)
     // Wrapped to the printable width; a few filters at once outrun one line.
-    const noteLines = doc.splitTextToSize(`Filtered to: ${filterNote}`, 180)
+    const noteLines = doc.splitTextToSize(`Filtered to: ${filterNote}`, 269)
     doc.text(noteLines, 14, 23)
     doc.setFontSize(16)
     startY = 23 + noteLines.length * 5 + 3
