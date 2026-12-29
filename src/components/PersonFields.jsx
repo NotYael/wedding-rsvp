@@ -90,6 +90,8 @@ export function PersonFields({
             aria-required="true"
             aria-invalid={firstNameInvalid || undefined}
             aria-describedby={nameError ? field('name-error') : undefined}
+            // Both halves together stay under /api/rsvp's 120-character name cap.
+            maxLength={50}
             value={person.firstName}
             onChange={(event) => onChange('firstName', event.target.value)}
             placeholder="Your first name"
@@ -103,6 +105,7 @@ export function PersonFields({
             aria-invalid={lastNameInvalid || undefined}
             aria-describedby={nameError ? field('name-error') : undefined}
             aria-label="Last name"
+            maxLength={50}
             value={person.lastName}
             onChange={(event) => onChange('lastName', event.target.value)}
             placeholder="Your last name"
@@ -128,6 +131,7 @@ export function PersonFields({
           aria-invalid={emailInvalid || undefined}
           aria-describedby={emailInvalid ? field('email-error') : undefined}
           type="email"
+          maxLength={254}
           value={person.email}
           onChange={(event) => onChange('email', event.target.value)}
           placeholder="dlf-carmona@gmail.com"
@@ -157,6 +161,7 @@ export function PersonFields({
         <input
           id={field('dietary')}
           className="rsvp-input"
+          maxLength={500}
           value={person.dietary}
           onChange={(event) => onChange('dietary', event.target.value)}
           placeholder="e.g. no hazelnuts"

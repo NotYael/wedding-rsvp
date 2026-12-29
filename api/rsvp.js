@@ -11,11 +11,14 @@ import { MAX_PARTY_SIZE } from '../src/lib/rsvpLimits.js'
  * this endpoint existed the browser inserted rows itself, and anyone could add
  * rows with any address and have the site email it.
  *
- * What still bounds abuse is the rate limiting: a few parties an hour per
- * connection, and a few confirmations a day per address.
+ * What still bounds abuse is the rate limiting: a capped number of parties an
+ * hour per connection, and a few confirmations a day per address.
  */
 
-export const PARTIES_PER_IP_PER_HOUR = 5
+/* Not lower: Philippine mobile carriers put many phones behind one shared IP
+   (CGNAT), so unrelated guests replying right after the invites go out can
+   count as one connection. */
+export const PARTIES_PER_IP_PER_HOUR = 20
 export const CONFIRMATIONS_PER_ADDRESS_PER_DAY = 3
 
 const LIMITS = { name: 120, email: 254, dietary: 500 }
@@ -45,7 +48,8 @@ export function parseParty(body) {
     const ceremony = raw?.ceremony === true
     const reception = raw?.reception === true
 
-    if (!name || name.length > LIMITS.name) return { error: 'Each guest needs a name.' }
+    if (!name) return { error: 'Each guest needs a name.' }
+    if (name.length > LIMITS.name) return { error: `"${name.slice(0, 40)}…" is too long for a name.` }
     if (email.length > LIMITS.email || !EMAIL_PATTERN.test(email)) {
       return { error: `"${name}" needs a valid email address.` }
     }

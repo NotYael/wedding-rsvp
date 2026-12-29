@@ -113,6 +113,10 @@ describe('parseParty', () => {
   ])('rejects %s', (_, body) => {
     expect(parseParty(body).error).toBeTruthy()
   })
+
+  test('an overlong name says so rather than asking for a name', () => {
+    expect(parseParty({ guests: [guest({ name: 'x'.repeat(121) })] }).error).toMatch(/too long/)
+  })
 })
 
 describe('POST /api/rsvp', () => {
@@ -169,7 +173,7 @@ describe('POST /api/rsvp', () => {
 
   test(`refuses a connection that already sent ${PARTIES_PER_IP_PER_HOUR} parties this hour`, async () => {
     respond = defaultRespond({
-      recentParties: ['p1', 'p1', 'p2', 'p3', 'p4', 'p5'],
+      recentParties: ['p1', ...Array.from({ length: PARTIES_PER_IP_PER_HOUR }, (_, i) => `p${i + 1}`)],
     })
 
     const response = await POST(request({ guests: [guest()] }))
