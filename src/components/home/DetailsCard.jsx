@@ -1,4 +1,4 @@
-import { VENUES, WEDDING_DATE } from '../../lib/eventDetails'
+import { VENUES, WEDDING_DATE, venueMapsUrl } from '../../lib/eventDetails'
 import { StackCard } from './StackCard'
 
 function VenueText({ venue }) {
@@ -15,16 +15,24 @@ function VenueText({ venue }) {
 
       <div className="details-block">
         <p className="details-label">Where</p>
-        <p className="details-value">
-          {venue.venue.map((line) => (
-            <span key={line}>{line}</span>
-          ))}
-        </p>
-        <p className="details-value details-address">
-          {venue.address.map((line) => (
-            <span key={line}>{line}</span>
-          ))}
-        </p>
+        <a
+          className="details-map-link"
+          href={venueMapsUrl(venue)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <p className="details-value">
+            {venue.venue.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </p>
+          <p className="details-value details-address">
+            {venue.address.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </p>
+          <span className="visually-hidden"> (opens in Google Maps)</span>
+        </a>
       </div>
     </div>
   )

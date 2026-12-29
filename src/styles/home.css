@@ -575,6 +575,25 @@ html.home-stack-page body {
   margin-top: clamp(0.7rem, 1.8vh, 1.25rem);
 }
 
+/* The underline on the address is the only cue that the block opens Maps: an
+   extra "Open in Maps" line would add height to a card sized to the viewport. */
+.details-map-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+
+  .details-address {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--rust);
+    outline-offset: 4px;
+  }
+}
+
 @media (max-width: 1100px) {
   .details-card .stack-card-inner {
     --details-pad-y: clamp(40px, 6vh, 96px);

@@ -22,6 +22,8 @@
  * deliverability and is what some clients render.
  */
 
+import { venueMapsUrl } from '../../src/lib/eventDetails.js'
+
 const OLIVE = '#15221f'
 const CREAM = '#e9d6be'
 const RUST = '#a24015'
@@ -57,8 +59,7 @@ const eventsFor = (person, venues) => venues.filter((v) => attends(person, v.key
 
 const oneLine = (lines) => lines.join(' ')
 
-const mapsUrl = (v) =>
-  `https://maps.google.com/?q=${encodeURIComponent(`${oneLine(v.venue)}, ${oneLine(v.address)}`)}`
+const mapsUrl = venueMapsUrl
 
 /** "Ana", "Ana and Ben", "Ana, Ben and Cara". */
 const listNames = (names) =>

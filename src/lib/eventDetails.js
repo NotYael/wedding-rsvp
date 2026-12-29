@@ -50,5 +50,9 @@ export const VENUES = [
   },
 ]
 
+/** A Google Maps search for the venue. The site's Details card and the email both link here. */
+export const venueMapsUrl = (venue) =>
+  `https://maps.google.com/?q=${encodeURIComponent(`${venue.venue.join(' ')}, ${venue.address.join(' ')}`)}`
+
 /** True when any value the email prints has not been filled in yet. */
 export const hasPlaceholders = () => [WEDDING_DATE, CONTACT_PHONE].includes(PLACEHOLDER)
