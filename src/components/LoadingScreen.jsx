@@ -1,3 +1,5 @@
+import { CONTACT_PHONE } from '../lib/eventDetails'
+
 /**
  * The full-screen wait state RoleGate shows while the session resolves. Built
  * as a quieter hero card -- same olive field, script wordmark and couple mark
@@ -15,9 +17,8 @@ export function LoadingScreen({ label = 'Loading' }) {
           <span className="loading-rule" aria-hidden="true" />
         </p>
       </div>
-      {/* TODO: swap the blank for the contact person's name and number. */}
       <p className="loading-help">
-        If this is taking longer than expected, please contact ____________.
+        If this is taking longer than expected, please message Alix at {CONTACT_PHONE}.
       </p>
     </main>
   )
